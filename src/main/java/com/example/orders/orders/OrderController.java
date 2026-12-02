@@ -1,6 +1,8 @@
 package com.example.orders.orders;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Locale;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -74,7 +76,7 @@ public class OrderController {
     public PageResponse<OrderResponse> getAll(
             @RequestParam(required = false) Status status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(10000) int size,
+            @RequestParam(defaultValue = "10000") @Min(1) @Max(10000) int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort) {
 
         return ordersService.getAll(status, PageRequest.of(page, size, parseSort(sort)));
@@ -115,10 +117,18 @@ public class OrderController {
         @ApiResponse(responseCode = "400", description = "Status lipsă sau invalid")
     })
     @GetMapping("/total")
-    public BigDecimal getTotal(@RequestParam Status status) {
-        return ordersService.getTotalByStatus(status);
+    public BigDecimal getTotal(@RequestParam String status) {
+        return ordersService.getTotalByStatus(parseStatus(status));
     }
 
+    private Status parseStatus(String value) {
+        try {
+            return Status.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                "Invalid status '" + value + "'. Allowed: " + Arrays.toString(Status.values()));
+        }
+    }
 
     // Suplimentar: stergerea unei comenzi după ID
     @Operation(summary = "Șterge o comandă")
